@@ -13,6 +13,15 @@ The pipeline has four stages:
 
 Ten reversal modules ship today across cardiology, endocrinology, oncology, and other domains.
 
+```mermaid
+flowchart LR
+    G["Guideline KB<br/>(Foundry IQ)"] --> R["Radar<br/>discovery"]
+    R --> D["Deterministic engine<br/>assessPatient / assessCohort<br/>(pure, zero cost)"]
+    D --> F["Flags +<br/>evidence timeline"]
+    F --> E["On-demand grounded<br/>explanation (Foundry IQ)"]
+    E -. "on failure" .-> X["Deterministic<br/>fallback rationale"]
+```
+
 ## Run locally
 
 ```bash
