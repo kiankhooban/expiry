@@ -1,0 +1,31 @@
+{
+  "id": "arthroscopy",
+  "domain": "Orthopedics",
+  "title": "Arthroscopic partial meniscectomy for degenerative knee OA",
+  "oldRecommendation": "Routine arthroscopic debridement and partial meniscectomy for pain relief in degenerative knee osteoarthritis.",
+  "currentRecommendation": "AAOS Guidelines: Non-operative management (physical therapy, NSAIDs, weight loss) is strongly recommended over arthroscopy for patients with degenerative meniscal tears and OA.",
+  "pivotalTrial": {
+    "name": "Moseley",
+    "year": 2002,
+    "keyStat": "Sham-controlled surgery showed no benefit over placebo or physical therapy in pain or functional outcomes at 2 years."
+  },
+  "supersededYear": 2002,
+  "currentYear": 2022,
+  "sources": [
+    "https://pubmed.ncbi.nlm.nih.gov/12110735/",
+    "https://www.aaos.org/globalassets/quality-and-practice-resources/acute-meniscal-pathology/amp-cpg.pdf"
+  ],
+  "severity": "moderate",
+  "evidence": "Mock discovery: comparing the superseded and current Orthopedics guidance, the Moseley trial (2002) reversed \"Routine arthroscopic debridement and partial meniscectomy for pain relief in deg...\" in favour of \"AAOS Guidelines: Non-operative management (physical therapy, NSAIDs, weight loss...\".",
+  "activity": [
+    {
+      "label": "Searching guidelines",
+      "detail": "Querying superseded Orthopedics document."
+    },
+    {
+      "label": "Synthesizing grounded answer",
+      "detail": "Comparing superseded vs current Orthopedics guidance."
+    }
+  ],
+  "source": "mock"
+}

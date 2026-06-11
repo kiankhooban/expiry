@@ -1,0 +1,31 @@
+{
+  "id": "hrt",
+  "domain": "Endocrinology",
+  "title": "Hormone therapy for chronic disease prevention",
+  "oldRecommendation": "Estrogen or combined estrogen/progestin hormone therapy widely prescribed for cardioprotection and chronic disease prevention (Pre-2002 consensus).",
+  "currentRecommendation": "USPSTF (2022): Grade D recommendation against the use of systemic combined estrogen/progestin or estrogen alone for the primary prevention of chronic conditions.",
+  "pivotalTrial": {
+    "name": "WHI",
+    "year": 2002,
+    "keyStat": "Combined CEE+MPA increased CHD (HR 1.18), stroke (HR 1.31), and invasive breast cancer (HR 1.26; 95% CI 1.00-1.59). Estrogen alone increased stroke risk without CHD benefit."
+  },
+  "supersededYear": 2002,
+  "currentYear": 2022,
+  "sources": [
+    "https://www.uspreventiveservicestaskforce.org/uspstf/recommendation/menopausal-hormone-therapy-preventive-medication",
+    "https://www.whi.org/study/BA4"
+  ],
+  "severity": "high",
+  "evidence": "Mock discovery: comparing the superseded and current Endocrinology guidance, the WHI trial (2002) reversed \"Estrogen or combined estrogen/progestin hormone therapy widely prescribed for ca...\" in favour of \"USPSTF (2022): Grade D recommendation against the use of systemic combined estro...\".",
+  "activity": [
+    {
+      "label": "Searching guidelines",
+      "detail": "Querying superseded Endocrinology document."
+    },
+    {
+      "label": "Synthesizing grounded answer",
+      "detail": "Comparing superseded vs current Endocrinology guidance."
+    }
+  ],
+  "source": "mock"
+}

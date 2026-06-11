@@ -1,0 +1,30 @@
+{
+  "id": "class1c",
+  "domain": "Cardiology",
+  "title": "Class 1C antiarrhythmics post-myocardial infarction",
+  "oldRecommendation": "Routine use of Class 1C antiarrhythmics to suppress PVCs following myocardial infarction to prevent sudden death (Pre-1989 standard of care).",
+  "currentRecommendation": "ACC/AHA guidelines: Absolute contraindication for Class 1C antiarrhythmics (flecainide, encainide) in patients with prior MI or structural heart disease.",
+  "pivotalTrial": {
+    "name": "CAST",
+    "year": 1989,
+    "keyStat": "Flecainide and Encainide increased cardiovascular mortality risk 2.5 times (RR 2.5; 95% CI 1.7-8.5) compared to placebo."
+  },
+  "supersededYear": 1989,
+  "currentYear": 1992,
+  "sources": [
+    "https://www.acc.org/latest-in-cardiology/clinical-trials/2010/02/23/18/58/cast"
+  ],
+  "severity": "critical",
+  "evidence": "Mock discovery: comparing the superseded and current Cardiology guidance, the CAST trial (1989) reversed \"Routine use of Class 1C antiarrhythmics to suppress PVCs following myocardial in...\" in favour of \"ACC/AHA guidelines: Absolute contraindication for Class 1C antiarrhythmics (flec...\".",
+  "activity": [
+    {
+      "label": "Searching guidelines",
+      "detail": "Querying superseded Cardiology document."
+    },
+    {
+      "label": "Synthesizing grounded answer",
+      "detail": "Comparing superseded vs current Cardiology guidance."
+    }
+  ],
+  "source": "mock"
+}

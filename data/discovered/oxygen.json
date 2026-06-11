@@ -1,0 +1,31 @@
+{
+  "id": "oxygen",
+  "domain": "Cardiology",
+  "title": "Supplemental oxygen in normoxemic acute MI",
+  "oldRecommendation": "Universal administration of high-flow supplemental oxygen to all patients with suspected acute myocardial infarction, regardless of baseline saturation.",
+  "currentRecommendation": "ESC/ACC/AHA Guidelines (2017): Supplemental oxygen is indicated only if the patient presents with frank hypoxemia (arterial oxygen saturation < 90%).",
+  "pivotalTrial": {
+    "name": "DETO2X-AMI",
+    "year": 2017,
+    "keyStat": "No reduction in 1-year all-cause mortality (5.0% vs. 5.1%, HR 0.97, p=NS) or rehospitalization with routine oxygen in normoxemic MI patients."
+  },
+  "supersededYear": 2017,
+  "currentYear": 2017,
+  "sources": [
+    "https://www.tctmd.com/news/supplemental-oxygen-provides-no-benefit-patients-suspected-mi-deto2x-ami",
+    "https://pubmed.ncbi.nlm.nih.gov/28844200/"
+  ],
+  "severity": "moderate",
+  "evidence": "Mock discovery: comparing the superseded and current Cardiology guidance, the DETO2X-AMI trial (2017) reversed \"Universal administration of high-flow supplemental oxygen to all patients with s...\" in favour of \"ESC/ACC/AHA Guidelines (2017): Supplemental oxygen is indicated only if the pati...\".",
+  "activity": [
+    {
+      "label": "Searching guidelines",
+      "detail": "Querying superseded Cardiology document."
+    },
+    {
+      "label": "Synthesizing grounded answer",
+      "detail": "Comparing superseded vs current Cardiology guidance."
+    }
+  ],
+  "source": "mock"
+}
