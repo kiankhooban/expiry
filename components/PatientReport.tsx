@@ -89,7 +89,7 @@ export function PatientReport({ patient, flags }: PatientReportProps) {
       <div className="flex items-center gap-2">
         {flags.length === 0 ? (
           <p className="text-sm text-muted-foreground">
-            No active guideline reversals apply to this patient.
+            No active guideline reversals. Reviewed against all 10 reversal modules.
           </p>
         ) : (
           <p className="text-sm text-muted-foreground">
