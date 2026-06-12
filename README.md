@@ -8,8 +8,10 @@ The pipeline has four stages:
 
 1. **Guidelines.** Superseded and current guideline documents live in a Microsoft Foundry IQ knowledge base.
 2. **Radar.** A discovery step surfaces the reversal for each module: the old recommendation, the current one, and the pivotal trial that flipped it.
-3. **Deterministic flagging.** A pure, tested rules engine (`assessPatient` / `assessCohort`) decides whether each reversal applies to a given patient. This path makes zero LLM or network calls and is guaranteed to cost nothing, a property locked in place by a cost-guard test.
-4. **Grounded explanation.** On demand, a single Foundry IQ retrieval produces a cited, patient-specific rationale for one flag. If Foundry is unavailable, the app degrades gracefully to the deterministic rationale.
+3. **Deterministic flagging.** A pure, tested rules engine (`assessPatient` / `assessCohort`) decides whether each reversal applies to a given patient. Flagging makes no LLM or network calls: it is deterministic and free, a property locked in place by a cost-guard test. This is what runs across an entire cohort, so the expensive work never happens at scale.
+4. **Grounded explanation.** This is where the LLM works. On demand, for a single flag a clinician chooses to inspect, one Foundry IQ retrieval produces a cited, patient-specific rationale grounded in the guideline documents. If Foundry is unavailable, the app degrades gracefully to the deterministic rationale.
+
+The design principle is LLM at the edges, deterministic in the core: the safety-critical "does this reversal apply" decision stays reproducible and auditable, while the LLM is reserved for the one place it adds the most value, explaining a flag with citations.
 
 Ten reversal modules ship today across cardiology, endocrinology, oncology, and other domains.
 
