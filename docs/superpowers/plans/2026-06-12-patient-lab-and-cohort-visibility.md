@@ -1042,6 +1042,161 @@ git commit -m "test(lab): Playwright smoke for /try patient lab"
 
 ---
 
+## Task 11: Extend /api/explain to accept a custom patient
+
+**Files:**
+- Modify: `app/api/explain/route.ts`
+- Test: `tests/api-explain.test.ts`
+
+Read the current route first. It currently resolves the patient by `patientId` from the fixed cohort. Add a second accepted body shape `{ patient, moduleId }` for the Patient Lab, keeping the existing `{ patientId, moduleId }` path byte-for-byte in behavior.
+
+- [ ] **Step 1: Write failing tests.** Add to `tests/api-explain.test.ts` (these run in MOCK mode: the test env has no Azure vars so `isMock()` is true, no network). Build a flagged custom patient with the existing test helpers or by importing a known cohort patient and passing it as `patient`.
+
+```ts
+import { POST } from '@/app/api/explain/route'
+import { patients } from '@/data/cohort'
+
+function req(body: unknown) {
+  return new Request('http://localhost/api/explain', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify(body),
+  })
+}
+
+describe('/api/explain custom patient path', () => {
+  it('returns a mock rationale for a flagged custom patient', async () => {
+    const aspPatient = patients.find((p) => p.id === 'asp-003')!
+    const res = await POST(req({ patient: aspPatient, moduleId: 'aspirin' }))
+    expect(res.status).toBe(200)
+    const data = await res.json()
+    expect(typeof data.rationale).toBe('string')
+    expect(data.source).toBe('mock')
+  })
+
+  it('rejects a custom patient that is not flagged by the module', async () => {
+    const clean = patients.find((p) => p.id === 'clean-001')!
+    const res = await POST(req({ patient: clean, moduleId: 'aspirin' }))
+    expect(res.status).toBe(400)
+  })
+
+  it('rejects a malformed custom patient', async () => {
+    const res = await POST(req({ patient: { not: 'a patient' }, moduleId: 'aspirin' }))
+    expect(res.status).toBe(400)
+  })
+
+  it('still rejects an unknown cohort patientId (existing path intact)', async () => {
+    const res = await POST(req({ patientId: 'does-not-exist', moduleId: 'aspirin' }))
+    expect(res.status).toBe(400)
+  })
+})
+```
+
+- [ ] **Step 2: Run to verify failure.**
+
+Run: `npm test -- api-explain`
+Expected: FAIL (custom-patient body currently has no `patientId`, so it 400s on "missing or blank patientId").
+
+- [ ] **Step 3: Implement.** In `app/api/explain/route.ts`, add `import type { Patient } from '@/lib/reversals/types'`. Replace the validation block that reads `patientId`/`moduleId` and resolves patient+module+assessment (everything from `const b = body as Record<string, unknown>` down to the `if (!assessment.flagged)` check) with:
+
+```ts
+  const b = body as Record<string, unknown>;
+  const moduleId = b.moduleId;
+
+  if (typeof moduleId !== 'string' || !moduleId.trim()) {
+    return Response.json({ error: 'missing or blank moduleId' }, { status: 400 });
+  }
+
+  const module = registry.find((m) => m.id === moduleId.trim());
+  if (!module) {
+    return Response.json({ error: 'Unknown reversal id' }, { status: 400 });
+  }
+
+  // Resolve the patient from either a custom payload (Patient Lab) or a cohort id.
+  let patient: Patient;
+  if (b.patient !== undefined) {
+    if (typeof b.patient !== 'object' || b.patient === null || Array.isArray(b.patient)) {
+      return Response.json({ error: 'invalid patient' }, { status: 400 });
+    }
+    patient = b.patient as Patient;
+  } else {
+    const patientId = b.patientId;
+    if (typeof patientId !== 'string' || !patientId.trim()) {
+      return Response.json({ error: 'missing or blank patientId' }, { status: 400 });
+    }
+    const found = patients.find((p) => p.id === patientId.trim());
+    if (!found) {
+      return Response.json({ error: 'Unknown patient id' }, { status: 400 });
+    }
+    patient = found;
+  }
+
+  // Re-run the deterministic rule server-side. This confirms the flag is real
+  // (anti-spoof) and guards against a malformed custom patient, since applies()
+  // reads nested fields.
+  let assessment: { flagged: boolean; reason: string };
+  try {
+    assessment = module.applies(patient);
+  } catch {
+    return Response.json({ error: 'invalid patient' }, { status: 400 });
+  }
+  if (!assessment.flagged) {
+    return Response.json({ error: 'patient is not flagged by this reversal' }, { status: 400 });
+  }
+```
+
+Leave everything below (the `try { if (isMock()) ... } else live ... catch 500`) unchanged: it already references `patient`, `module`, and `assessment`.
+
+- [ ] **Step 4: Run to verify pass.**
+
+Run: `npm test -- api-explain`
+Expected: PASS (new custom-patient tests plus all pre-existing api-explain tests).
+
+- [ ] **Step 5: Commit.**
+
+```bash
+git add app/api/explain/route.ts tests/api-explain.test.ts
+git commit -m "feat(explain): accept custom patient payload with server-side flag re-verification"
+```
+
+---
+
+## Task 12: Add live Explain to the Patient Lab flag card
+
+**Files:**
+- Modify: `components/patient-lab/LabFlag.tsx`
+- Modify: `components/PatientLab.tsx` (pass `patient` to `LabFlag`)
+
+Add an Explain capability to `LabFlag` that POSTs the full `patient`. Reuse the proven explain UI from `components/FlagCard.tsx` (the button + loading skeleton + success/error result region), but change the fetch body from `{ patientId, moduleId }` to `{ patient, moduleId: flag.moduleId }`. Do NOT modify `FlagCard.tsx` (the real patient pages must stay untouched); duplicating the explain UI here is acceptable and tracked as debt.
+
+- [ ] **Step 1: Implement.** Convert `LabFlag.tsx` to a client component (`'use client'`), add a `patient: Patient` prop, and append the explain section. Use FlagCard's `ExplainState` type and its button/loading/success/error markup verbatim, with the only change being the request body:
+
+```tsx
+      const res = await fetch('/api/explain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ patient, moduleId: flag.moduleId }),
+      })
+```
+
+Keep the same `source` handling ('mock' | 'live' | 'fallback', rendering 'fallback' as 'offline'). The static top of the card (domain, severity, title, why-flagged, EvidenceTimeline) stays as built in Gate 2.
+
+- [ ] **Step 2: Pass the patient through.** In `components/PatientLab.tsx`, change the `LabFlag` render to `<LabFlag flag={flag} patient={patient} />`.
+
+- [ ] **Step 3: Typecheck and build.**
+
+Run: `npx tsc --noEmit && npm run build`
+Expected: PASS.
+
+- [ ] **Step 4: Commit.**
+
+```bash
+git add components/patient-lab/LabFlag.tsx components/PatientLab.tsx
+git commit -m "feat(lab): live Foundry Explain on custom patients in Patient Lab"
+```
+
+---
+
 ## Final verification
 
 - [ ] `npx tsc --noEmit` clean.
