@@ -66,6 +66,8 @@ export function summarizeCohort(
       status: flagged ? 'flagged' : 'clear',
       flagCount: flags.length,
       severities: flags.map((f) => f.severity),
+      // 'moderate' is a render-irrelevant placeholder: the UI branches on
+      // status, so clear rows never read topSeverity.
       topSeverity: flagged ? topSeverity(flags) : 'moderate',
       domains: [...new Set(flags.map((f) => f.domain))],
     };

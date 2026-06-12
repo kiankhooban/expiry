@@ -173,7 +173,7 @@ function EmptyState({ filtered }: { filtered: boolean }) {
               : 'No patients in this cohort.'}
           </p>
           {filtered && (
-            <p className="text-xs text-muted-foreground/60">Try a different severity or domain.</p>
+            <p className="text-xs text-muted-foreground/60">Try a different status, severity, or domain.</p>
           )}
         </div>
       </td>
@@ -308,7 +308,7 @@ export function CohortDashboard({ summary }: { summary: CohortSummary }) {
       </section>
 
       {/* Worklist table */}
-      <section aria-label="Flagged patient worklist">
+      <section aria-label="Patient worklist">
         <div className="overflow-hidden rounded-[18px] border border-border bg-card shadow-[0_2px_12px_-2px_oklch(from_var(--primary)_l_c_h_/_0.10),0_1px_3px_oklch(0_0_0_/_0.06)]">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[600px] table-fixed border-collapse text-sm">

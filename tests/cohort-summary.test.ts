@@ -172,4 +172,14 @@ describe('summarizeCohort', () => {
     const summary = summarizeCohort([{ patient: makePatient('p1'), flags }]);
     expect(summary.rows[0].flagCount).toBe(3);
   });
+
+  it('clear rows are sorted alphabetically by patientId', () => {
+    const summary = summarizeCohort([
+      { patient: makePatient('z-clear'), flags: [] },
+      { patient: makePatient('a-clear'), flags: [] },
+    ]);
+    const clearRows = summary.rows.filter((r) => r.status === 'clear');
+    expect(clearRows[0].patientId).toBe('a-clear');
+    expect(clearRows[1].patientId).toBe('z-clear');
+  });
 });
