@@ -190,6 +190,11 @@
     font-feature-settings: "kern" 1, "liga" 1;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
+    /* Backstop matching the wash's final stop. Giving html its own background
+     * stops the body's .bg-clinical gradient from being propagated to the
+     * canvas (where it sizes to the viewport and leaves white below a tall
+     * page), so the wash now paints the body's full scroll height. */
+    background-color: oklch(0.905 0.045 264);
   }
   h1, h2, h3, h4, h5, h6 {
     font-family: var(--font-display), ui-serif, Georgia, serif;
