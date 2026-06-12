@@ -20,6 +20,7 @@ export interface CohortRow {
   name: string;
   age: number;
   sex: Patient['sex'];
+  status: 'flagged' | 'clear';
   flagCount: number;
   severities: Severity[];
   topSeverity: Severity;
@@ -55,23 +56,28 @@ export function summarizeCohort(
     }
   }
 
-  const rows: CohortRow[] = flaggedResults.map(({ patient, flags }) => {
-    const top = topSeverity(flags);
-    const patientDomains = [...new Set(flags.map((f) => f.domain))];
+  const rows: CohortRow[] = results.map(({ patient, flags }) => {
+    const flagged = flags.length > 0;
     return {
       patientId: patient.id,
       name: patient.name,
       age: patient.age,
       sex: patient.sex,
+      status: flagged ? 'flagged' : 'clear',
       flagCount: flags.length,
       severities: flags.map((f) => f.severity),
-      topSeverity: top,
-      domains: patientDomains,
+      // 'moderate' is a render-irrelevant placeholder: the UI branches on
+      // status, so clear rows never read topSeverity.
+      topSeverity: flagged ? topSeverity(flags) : 'moderate',
+      domains: [...new Set(flags.map((f) => f.domain))],
     };
   });
 
-  // Sort: criticals first (by severity rank), then by flagCount descending.
+  // Sort: flagged first (critical to high to moderate, then flagCount desc),
+  // then clear patients after, ordered by patientId.
   rows.sort((a, b) => {
+    if (a.status !== b.status) return a.status === 'flagged' ? -1 : 1;
+    if (a.status === 'clear') return a.patientId.localeCompare(b.patientId);
     const rankDiff = SEVERITY_RANK[a.topSeverity] - SEVERITY_RANK[b.topSeverity];
     if (rankDiff !== 0) return rankDiff;
     return b.flagCount - a.flagCount;

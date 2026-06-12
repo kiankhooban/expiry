@@ -7,6 +7,7 @@ import { cn } from '@/lib/utils'
 const NAV_LINKS = [
   { label: 'Radar', href: '/' },
   { label: 'Cohort', href: '/cohort' },
+  { label: 'Try it', href: '/try' },
 ] as const
 
 export function SiteNav() {

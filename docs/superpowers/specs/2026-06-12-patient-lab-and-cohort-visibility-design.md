@@ -83,11 +83,19 @@ Both reuse the existing pure engine. No new backend, no storage, no network, zer
 - Body: the resulting flags rendered with the same card styling used on the patient page (reuse or extract the flag-rendering piece from `PatientReport`).
 - Zero-flag state: "Clear: no active reversals" consistent with Piece 1's empty state.
 
+### Live Explain on custom patients (added 2026-06-12, supersedes the earlier exclusion)
+
+The Patient Lab DOES get a live Foundry "Explain" on flagged custom patients. Rationale: it is the strongest demo of the "deterministic flag, LLM explanation at the edge" architecture, and Foundry credit is available. To support it, `/api/explain` is extended to accept a custom patient payload in addition to the existing `{ patientId, moduleId }` cohort path:
+
+- New accepted body shape: `{ patient: Patient, moduleId: string }`.
+- The server re-runs `module.applies(patient)` to confirm the flag is real (anti-spoof); a not-flagged or malformed patient returns 400.
+- The existing cohort path (`{ patientId, moduleId }`) is unchanged, so the real patient pages keep working.
+- The deterministic flagging itself remains LLM-free and is still locked by the cost-guard test. Only the per-click Explain spends Foundry credit.
+
 ### Deliberately out of scope (YAGNI)
 
 - No save, load, or URL sharing of patients.
-- No "Explain" (Foundry) button on Patient Lab. The live `/api/explain` route validates against the fixed cohort by id, so a custom patient would 400. Keeping the lab deterministic keeps it zero cost and instant. The live cited Foundry path stays on the real cohort patient pages.
-- No new API route. Everything is client-side and pure.
+- The Playwright e2e for the lab still must NOT click Explain (keeps e2e deterministic and network-free); the custom-patient Explain path is covered by unit tests in MOCK mode instead.
 
 ### Tests
 

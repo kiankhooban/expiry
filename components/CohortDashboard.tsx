@@ -13,6 +13,56 @@ import { cn } from '@/lib/utils'
 
 type SeverityFilter = 'all' | Severity
 
+type StatusFilter = 'all' | 'flagged' | 'clear'
+
+const STATUS_OPTIONS: { value: StatusFilter; label: string }[] = [
+  { value: 'all', label: 'All' },
+  { value: 'flagged', label: 'Flagged' },
+  { value: 'clear', label: 'Clear' },
+]
+
+function StatusPills({
+  value,
+  onChange,
+}: {
+  value: StatusFilter
+  onChange: (v: StatusFilter) => void
+}) {
+  return (
+    <div role="group" aria-label="Filter by status" className="flex flex-wrap items-center gap-1">
+      {STATUS_OPTIONS.map((opt) => (
+        <button
+          key={opt.value}
+          type="button"
+          aria-pressed={value === opt.value}
+          onClick={() => onChange(opt.value)}
+          className={cn(
+            'rounded-full border px-3.5 py-1 text-xs font-medium transition-colors',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+            value === opt.value
+              ? 'border-primary bg-primary text-primary-foreground'
+              : 'border-border bg-card text-muted-foreground hover:border-primary/30 hover:text-foreground'
+          )}
+          style={{ transitionTimingFunction: 'var(--ease-out)', transitionDuration: '160ms' }}
+        >
+          {opt.label}
+        </button>
+      ))}
+    </div>
+  )
+}
+
+function ClearBadge() {
+  return (
+    <span
+      aria-label="Status: clear"
+      className="inline-flex items-center rounded-full bg-muted px-2.5 py-0.5 text-xs font-semibold text-muted-foreground"
+    >
+      Clear
+    </span>
+  )
+}
+
 // ---------------------------------------------------------------------------
 // Sub-components
 // ---------------------------------------------------------------------------
@@ -120,10 +170,10 @@ function EmptyState({ filtered }: { filtered: boolean }) {
           <p className="text-sm text-muted-foreground">
             {filtered
               ? 'No patients match the current filters.'
-              : 'No flagged patients in this cohort.'}
+              : 'No patients in this cohort.'}
           </p>
           {filtered && (
-            <p className="text-xs text-muted-foreground/60">Try a different severity or domain.</p>
+            <p className="text-xs text-muted-foreground/60">Try a different status, severity, or domain.</p>
           )}
         </div>
       </td>
@@ -136,8 +186,11 @@ function EmptyState({ filtered }: { filtered: boolean }) {
 // ---------------------------------------------------------------------------
 
 export function CohortDashboard({ summary }: { summary: CohortSummary }) {
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>('all')
   const [severityFilter, setSeverityFilter] = useState<SeverityFilter>('all')
   const [domainFilter, setDomainFilter] = useState<string>('all')
+
+  const clearPatients = summary.totalPatients - summary.flaggedPatients
 
   // Derive distinct domains from rows for the domain dropdown.
   const allDomains = useMemo(() => {
@@ -149,20 +202,23 @@ export function CohortDashboard({ summary }: { summary: CohortSummary }) {
   }, [summary.rows])
 
   // Filter semantics:
+  //   Status: patient passes if their status matches or filter is 'all'.
   //   Severity: patient passes if ANY of their flags has that severity level.
   //   Domain: patient passes if their domains list includes the selected domain.
-  //   Both filters compose (AND).
+  //   All filters compose (AND).
   const filtered = useMemo<CohortRow[]>(() => {
     return summary.rows.filter((row) => {
+      const passStatus = statusFilter === 'all' || row.status === statusFilter
       const passSeverity =
         severityFilter === 'all' || row.severities.includes(severityFilter)
       const passDomain =
         domainFilter === 'all' || row.domains.includes(domainFilter)
-      return passSeverity && passDomain
+      return passStatus && passSeverity && passDomain
     })
-  }, [summary.rows, severityFilter, domainFilter])
+  }, [summary.rows, statusFilter, severityFilter, domainFilter])
 
-  const isFiltered = severityFilter !== 'all' || domainFilter !== 'all'
+  const isFiltered =
+    statusFilter !== 'all' || severityFilter !== 'all' || domainFilter !== 'all'
 
   return (
     <div className="mx-auto max-w-7xl px-4 pb-20 pt-10 sm:px-6 lg:px-8">
@@ -177,18 +233,14 @@ export function CohortDashboard({ summary }: { summary: CohortSummary }) {
           <em className="font-display italic text-primary">worklist</em>
         </h1>
         <p className="max-w-lg text-base text-muted-foreground">
-          Scanned{' '}
-          <strong className="font-mono font-bold text-foreground">
-            {summary.totalPatients}
-          </strong>{' '}
-          patients,{' '}
-          <strong className="font-mono font-bold text-foreground">
-            {summary.flaggedPatients}
-          </strong>{' '}
-          flagged across{' '}
-          <strong className="font-mono font-bold text-foreground">
-            {summary.domainsAffected}
-          </strong>{' '}
+          Reviewed{' '}
+          <strong className="font-mono font-bold text-foreground">{summary.totalPatients}</strong>{' '}
+          patients:{' '}
+          <strong className="font-mono font-bold text-foreground">{summary.flaggedPatients}</strong>{' '}
+          flagged,{' '}
+          <strong className="font-mono font-bold text-foreground">{clearPatients}</strong>{' '}
+          clear, across{' '}
+          <strong className="font-mono font-bold text-foreground">{summary.domainsAffected}</strong>{' '}
           reversal domains.
         </p>
       </section>
@@ -213,6 +265,8 @@ export function CohortDashboard({ summary }: { summary: CohortSummary }) {
 
       {/* Filters */}
       <section aria-label="Worklist filters" className="mb-5 flex flex-wrap items-center gap-4">
+        <StatusPills value={statusFilter} onChange={setStatusFilter} />
+
         <SeverityPills value={severityFilter} onChange={setSeverityFilter} />
 
         <div className="flex items-center gap-2">
@@ -254,7 +308,7 @@ export function CohortDashboard({ summary }: { summary: CohortSummary }) {
       </section>
 
       {/* Worklist table */}
-      <section aria-label="Flagged patient worklist">
+      <section aria-label="Patient worklist">
         <div className="overflow-hidden rounded-[18px] border border-border bg-card shadow-[0_2px_12px_-2px_oklch(from_var(--primary)_l_c_h_/_0.10),0_1px_3px_oklch(0_0_0_/_0.06)]">
           <div className="overflow-x-auto">
             <table className="w-full min-w-[600px] table-fixed border-collapse text-sm">
@@ -317,7 +371,8 @@ function WorklistRow({ row, index }: { row: CohortRow; index: number }) {
       className={cn(
         'group relative transition-[background-color,transform] duration-200',
         'hover:bg-accent/40 focus-within:bg-accent/40',
-        'motion-safe:animate-[fadeSlideIn_220ms_var(--ease-out)_both]'
+        'motion-safe:animate-[fadeSlideIn_220ms_var(--ease-out)_both]',
+        row.status === 'clear' && 'opacity-70'
       )}
       style={{
         animationDelay: staggerDelay,
@@ -344,20 +399,28 @@ function WorklistRow({ row, index }: { row: CohortRow; index: number }) {
       </td>
 
       <td className="px-4 py-3.5">
-        <SeverityBadge severity={row.topSeverity} />
+        {row.status === 'flagged' ? <SeverityBadge severity={row.topSeverity} /> : <ClearBadge />}
       </td>
 
       <td className="px-4 py-3.5">
-        <span className="font-mono text-xs text-foreground">
-          {row.flagCount}
-        </span>
-        <span className="ml-1 text-xs text-muted-foreground">
-          {row.flagCount === 1 ? 'reversal' : 'reversals'}
-        </span>
+        {row.status === 'flagged' ? (
+          <>
+            <span className="font-mono text-xs text-foreground">{row.flagCount}</span>
+            <span className="ml-1 text-xs text-muted-foreground">
+              {row.flagCount === 1 ? 'reversal' : 'reversals'}
+            </span>
+          </>
+        ) : (
+          <span className="font-mono text-xs text-muted-foreground/50">0</span>
+        )}
       </td>
 
       <td className="px-4 py-3.5">
-        <DomainChips domains={row.domains} />
+        {row.status === 'flagged' ? (
+          <DomainChips domains={row.domains} />
+        ) : (
+          <span className="text-xs text-muted-foreground/40">No reversals apply</span>
+        )}
       </td>
     </tr>
   )

@@ -42,11 +42,15 @@ describe('GET /api/cohort', () => {
     expect(json.flaggedPatients).toBeLessThanOrEqual(30);
   });
 
-  it('every rows entry has flagCount >= 1', async () => {
+  it('every flagged row has flagCount >= 1; every clear row has flagCount 0', async () => {
     const res = await cohortGET();
     const json = await res.json();
     for (const row of json.rows) {
-      expect(row.flagCount).toBeGreaterThanOrEqual(1);
+      if (row.status === 'flagged') {
+        expect(row.flagCount).toBeGreaterThanOrEqual(1);
+      } else {
+        expect(row.flagCount).toBe(0);
+      }
     }
   });
 
@@ -57,21 +61,22 @@ describe('GET /api/cohort', () => {
     expect(critical + high + moderate).toBe(json.totalFlags);
   });
 
-  it('rows are sorted criticals first', async () => {
+  it('flagged rows are sorted criticals first', async () => {
     const res = await cohortGET();
     const json = await res.json();
     const RANK: Record<string, number> = { critical: 0, high: 1, moderate: 2 };
-    for (let i = 1; i < json.rows.length; i++) {
-      const prev = RANK[json.rows[i - 1].topSeverity];
-      const curr = RANK[json.rows[i].topSeverity];
+    const flaggedRows = json.rows.filter((r: { status: string }) => r.status === 'flagged');
+    for (let i = 1; i < flaggedRows.length; i++) {
+      const prev = RANK[flaggedRows[i - 1].topSeverity];
+      const curr = RANK[flaggedRows[i].topSeverity];
       // Current severity rank must be >= previous (criticals come first)
       expect(curr).toBeGreaterThanOrEqual(prev);
     }
   });
 
-  it('rows count equals flaggedPatients', async () => {
+  it('rows count equals totalPatients (all patients included)', async () => {
     const res = await cohortGET();
     const json = await res.json();
-    expect(json.rows.length).toBe(json.flaggedPatients);
+    expect(json.rows.length).toBe(json.totalPatients);
   });
 });

@@ -41,9 +41,9 @@ test.describe('v2 smoke', () => {
     // "Cohort worklist" split across an em: visible text is "Cohort worklist")
     await expect(page.getByRole('heading', { name: /cohort worklist/i })).toBeVisible()
 
-    // The worklist table has aria-label "Flagged patient worklist"
-    // (CohortDashboard line 257). At least one body row must exist.
-    const worklist = page.getByRole('region', { name: 'Flagged patient worklist' })
+    // The worklist table has aria-label "Patient worklist"
+    // (CohortDashboard). At least one body row must exist.
+    const worklist = page.getByRole('region', { name: 'Patient worklist' })
     await expect(worklist).toBeVisible()
 
     // Each row has a patient-name <Link> in the first <td>. We need at least one.

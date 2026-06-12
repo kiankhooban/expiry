@@ -74,13 +74,36 @@ describe('summarizeCohort', () => {
     expect(summary.flaggedPatients).toBe(1);
   });
 
-  it('rows contains only flagged patients', () => {
+  it('rows contains all patients with a status field', () => {
     const summary = summarizeCohort([
       { patient: makePatient('p1'), flags: [makeFlag()] },
       { patient: makePatient('p2'), flags: [] },
+      { patient: makePatient('p3'), flags: [] },
     ]);
-    expect(summary.rows.length).toBe(1);
-    expect(summary.rows[0].patientId).toBe('p1');
+    expect(summary.rows).toHaveLength(3);
+    const byId = Object.fromEntries(summary.rows.map((r) => [r.patientId, r]));
+    expect(byId['p1'].status).toBe('flagged');
+    expect(byId['p2'].status).toBe('clear');
+    expect(byId['p3'].status).toBe('clear');
+  });
+
+  it('clear rows have zero flags and empty severities/domains', () => {
+    const summary = summarizeCohort([
+      { patient: makePatient('p2'), flags: [] },
+    ]);
+    const row = summary.rows[0];
+    expect(row.flagCount).toBe(0);
+    expect(row.severities).toEqual([]);
+    expect(row.domains).toEqual([]);
+  });
+
+  it('sorts flagged patients before clear patients', () => {
+    const summary = summarizeCohort([
+      { patient: makePatient('clear1'), flags: [] },
+      { patient: makePatient('flagged1'), flags: [makeFlag()] },
+    ]);
+    expect(summary.rows[0].patientId).toBe('flagged1');
+    expect(summary.rows[1].patientId).toBe('clear1');
   });
 
   it('severityCounts sums to totalFlags', () => {
@@ -148,5 +171,15 @@ describe('summarizeCohort', () => {
     const flags = [makeFlag(), makeFlag(), makeFlag()];
     const summary = summarizeCohort([{ patient: makePatient('p1'), flags }]);
     expect(summary.rows[0].flagCount).toBe(3);
+  });
+
+  it('clear rows are sorted alphabetically by patientId', () => {
+    const summary = summarizeCohort([
+      { patient: makePatient('z-clear'), flags: [] },
+      { patient: makePatient('a-clear'), flags: [] },
+    ]);
+    const clearRows = summary.rows.filter((r) => r.status === 'clear');
+    expect(clearRows[0].patientId).toBe('a-clear');
+    expect(clearRows[1].patientId).toBe('z-clear');
   });
 });

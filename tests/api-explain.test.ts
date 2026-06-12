@@ -115,3 +115,34 @@ describe('POST /api/explain', () => {
     expect(json.rationale).toContain(patient.name);
   });
 });
+
+describe('/api/explain custom patient path', () => {
+  beforeEach(() => {
+    process.env.MOCK = 'true';
+  });
+
+  it('returns a mock rationale for a flagged custom patient', async () => {
+    const aspPatient = patients.find((p) => p.id === 'asp-003')!;
+    const res = await explainPOST(req({ patient: aspPatient, moduleId: 'aspirin' }));
+    expect(res.status).toBe(200);
+    const data = await res.json();
+    expect(typeof data.rationale).toBe('string');
+    expect(data.source).toBe('mock');
+  });
+
+  it('rejects a custom patient that is not flagged by the module', async () => {
+    const clean = patients.find((p) => p.id === 'clean-001')!;
+    const res = await explainPOST(req({ patient: clean, moduleId: 'aspirin' }));
+    expect(res.status).toBe(400);
+  });
+
+  it('rejects a malformed custom patient', async () => {
+    const res = await explainPOST(req({ patient: { not: 'a patient' }, moduleId: 'aspirin' }));
+    expect(res.status).toBe(400);
+  });
+
+  it('still rejects an unknown cohort patientId (existing path intact)', async () => {
+    const res = await explainPOST(req({ patientId: 'does-not-exist', moduleId: 'aspirin' }));
+    expect(res.status).toBe(400);
+  });
+});
