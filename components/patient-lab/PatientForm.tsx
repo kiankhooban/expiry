@@ -1,5 +1,6 @@
 'use client'
 
+import type { Dispatch, SetStateAction } from 'react'
 import type { Patient, PatientConditions, PatientMedications, PatientOrders } from '@/lib/reversals/types'
 import { Toggle } from '@/components/patient-lab/Toggle'
 import { Input } from '@/components/ui/input'
@@ -88,14 +89,14 @@ export function PatientForm({
   setPatient,
 }: {
   patient: Patient
-  setPatient: (p: Patient) => void
+  setPatient: Dispatch<SetStateAction<Patient>>
 }) {
   const setCond = (k: keyof PatientConditions, v: boolean) =>
-    setPatient({ ...patient, conditions: { ...patient.conditions, [k]: v } })
+    setPatient((prev) => ({ ...prev, conditions: { ...prev.conditions, [k]: v } }))
   const setMed = (k: BooleanMedKey, v: boolean) =>
-    setPatient({ ...patient, medications: { ...patient.medications, [k]: v } })
+    setPatient((prev) => ({ ...prev, medications: { ...prev.medications, [k]: v } }))
   const setOrder = (k: keyof PatientOrders, v: boolean) =>
-    setPatient({ ...patient, orders: { ...patient.orders, [k]: v } })
+    setPatient((prev) => ({ ...prev, orders: { ...prev.orders, [k]: v } }))
 
   return (
     <div className="flex flex-col gap-7">
@@ -107,7 +108,7 @@ export function PatientForm({
             <Input
               type="text"
               value={patient.name}
-              onChange={(e) => setPatient({ ...patient, name: e.target.value })}
+              onChange={(e) => setPatient((prev) => ({ ...prev, name: e.target.value }))}
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
@@ -115,14 +116,17 @@ export function PatientForm({
             <Input
               type="number"
               value={patient.age}
-              onChange={(e) => setPatient({ ...patient, age: Number(e.target.value) || 0 })}
+              onChange={(e) => {
+                const raw = e.target.value
+                setPatient((prev) => ({ ...prev, age: raw === '' ? 0 : Number(raw) }))
+              }}
             />
           </label>
           <label className="flex flex-col gap-1 text-sm">
             <span className="text-xs font-medium text-muted-foreground">Sex</span>
             <select
               value={patient.sex}
-              onChange={(e) => setPatient({ ...patient, sex: e.target.value as Patient['sex'] })}
+              onChange={(e) => setPatient((prev) => ({ ...prev, sex: e.target.value as Patient['sex'] }))}
               className={cn(
                 'h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1'
@@ -136,7 +140,7 @@ export function PatientForm({
             <span className="text-xs font-medium text-muted-foreground">Race</span>
             <select
               value={patient.race}
-              onChange={(e) => setPatient({ ...patient, race: e.target.value as Patient['race'] })}
+              onChange={(e) => setPatient((prev) => ({ ...prev, race: e.target.value as Patient['race'] }))}
               className={cn(
                 'h-8 rounded-lg border border-input bg-transparent px-2.5 text-sm',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1'
@@ -180,10 +184,10 @@ export function PatientForm({
           label="Antihypertensive count"
           value={patient.medications.antihypertensiveCount}
           onChange={(v) =>
-            setPatient({
-              ...patient,
-              medications: { ...patient.medications, antihypertensiveCount: v ?? 0 },
-            })
+            setPatient((prev) => ({
+              ...prev,
+              medications: { ...prev.medications, antihypertensiveCount: v ?? 0 },
+            }))
           }
         />
       </Section>
@@ -195,28 +199,28 @@ export function PatientForm({
             label="ASCVD risk %"
             value={patient.observations.ascvdRiskPct}
             onChange={(v) =>
-              setPatient({ ...patient, observations: { ...patient.observations, ascvdRiskPct: v ?? 0 } })
+              setPatient((prev) => ({ ...prev, observations: { ...prev.observations, ascvdRiskPct: v ?? 0 } }))
             }
           />
           <NumberField label="HbA1c %" nullable value={patient.observations.hba1c}
-            onChange={(v) => setPatient({ ...patient, observations: { ...patient.observations, hba1c: v } })} />
+            onChange={(v) => setPatient((prev) => ({ ...prev, observations: { ...prev.observations, hba1c: v } }))} />
           <NumberField label="LVEF %" nullable value={patient.observations.lvef}
-            onChange={(v) => setPatient({ ...patient, observations: { ...patient.observations, lvef: v } })} />
+            onChange={(v) => setPatient((prev) => ({ ...prev, observations: { ...prev.observations, lvef: v } }))} />
           <NumberField label="O2 sat %" nullable value={patient.observations.o2sat}
-            onChange={(v) => setPatient({ ...patient, observations: { ...patient.observations, o2sat: v } })} />
+            onChange={(v) => setPatient((prev) => ({ ...prev, observations: { ...prev.observations, o2sat: v } }))} />
           <NumberField label="Systolic BP" nullable value={patient.observations.systolicBP}
-            onChange={(v) => setPatient({ ...patient, observations: { ...patient.observations, systolicBP: v } })} />
+            onChange={(v) => setPatient((prev) => ({ ...prev, observations: { ...prev.observations, systolicBP: v } }))} />
           <NumberField label="Total cholesterol" nullable value={patient.observations.totalChol}
-            onChange={(v) => setPatient({ ...patient, observations: { ...patient.observations, totalChol: v } })} />
+            onChange={(v) => setPatient((prev) => ({ ...prev, observations: { ...prev.observations, totalChol: v } }))} />
           <NumberField label="HDL" nullable value={patient.observations.hdl}
-            onChange={(v) => setPatient({ ...patient, observations: { ...patient.observations, hdl: v } })} />
+            onChange={(v) => setPatient((prev) => ({ ...prev, observations: { ...prev.observations, hdl: v } }))} />
           <NumberField label="Kellgren-Lawrence grade" nullable value={patient.observations.kellgrenLawrenceGrade}
-            onChange={(v) => setPatient({ ...patient, observations: { ...patient.observations, kellgrenLawrenceGrade: v } })} />
+            onChange={(v) => setPatient((prev) => ({ ...prev, observations: { ...prev.observations, kellgrenLawrenceGrade: v } }))} />
         </div>
         <Toggle
           label="Smoker"
           checked={patient.observations.smoker}
-          onChange={(v) => setPatient({ ...patient, observations: { ...patient.observations, smoker: v } })}
+          onChange={(v) => setPatient((prev) => ({ ...prev, observations: { ...prev.observations, smoker: v } }))}
         />
       </Section>
 
