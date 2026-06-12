@@ -1,7 +1,17 @@
+'use client'
+
+import { useState, useId } from 'react'
+import { SparklesIcon } from 'lucide-react'
 import { SeverityBadge } from '@/components/SeverityBadge'
 import { EvidenceTimeline } from '@/components/EvidenceTimeline'
-import type { Flag, Severity } from '@/lib/reversals/types'
+import type { Flag, Severity, Patient } from '@/lib/reversals/types'
 import { cn } from '@/lib/utils'
+
+type ExplainState =
+  | { status: 'idle' }
+  | { status: 'loading' }
+  | { status: 'success'; rationale: string; activity: { label: string; detail?: string }[]; sources: string[]; source: 'mock' | 'live' | 'fallback' }
+  | { status: 'error' }
 
 const SEVERITY_ACCENT: Record<Severity, string> = {
   critical: 'border-l-sev-critical',
@@ -9,7 +19,40 @@ const SEVERITY_ACCENT: Record<Severity, string> = {
   moderate: 'border-l-border',
 }
 
-export function LabFlag({ flag }: { flag: Flag }) {
+export function LabFlag({ flag, patient }: { flag: Flag; patient: Patient }) {
+  const [explain, setExplain] = useState<ExplainState>({ status: 'idle' })
+  const resultId = useId()
+  const isExpanded = explain.status === 'success' || explain.status === 'error'
+
+  async function handleExplain() {
+    if (explain.status === 'loading') return
+    setExplain({ status: 'loading' })
+    try {
+      const res = await fetch('/api/explain', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ patient, moduleId: flag.moduleId }),
+      })
+      if (!res.ok) {
+        setExplain({ status: 'error' })
+        return
+      }
+      const data = await res.json() as {
+        rationale: string
+        activity: { label: string; detail?: string }[]
+        sources: string[]
+        source: 'mock' | 'live' | 'fallback'
+      }
+      setExplain({ status: 'success', ...data })
+    } catch {
+      setExplain({ status: 'error' })
+    }
+  }
+
+  function handleRetry() {
+    setExplain({ status: 'idle' })
+  }
+
   return (
     <article
       className={cn(
@@ -34,6 +77,146 @@ export function LabFlag({ flag }: { flag: Flag }) {
         <p className="text-[0.8rem] leading-relaxed text-foreground/80">{flag.reason}</p>
       </div>
       <EvidenceTimeline flag={flag} />
+
+      {/* Explain section */}
+      <div className="flex flex-col gap-3 pt-1">
+        <button
+          type="button"
+          disabled={explain.status === 'loading'}
+          aria-expanded={isExpanded}
+          aria-controls={resultId}
+          onClick={handleExplain}
+          className={cn(
+            'inline-flex w-fit items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-[0.75rem] font-medium',
+            'transition-colors duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1',
+            'active:scale-[0.97]',
+            explain.status === 'loading'
+              ? 'cursor-not-allowed border-primary/20 bg-primary/5 text-primary/50'
+              : 'border-primary/30 bg-primary/8 text-primary hover:border-primary/50 hover:bg-primary/12'
+          )}
+          style={{ transitionTimingFunction: 'var(--ease-out)' }}
+        >
+          <SparklesIcon
+            className={cn(
+              'size-3 shrink-0',
+              explain.status === 'loading' && 'motion-safe:animate-pulse'
+            )}
+            aria-hidden="true"
+          />
+          {explain.status === 'loading'
+            ? 'Generating explanation…'
+            : explain.status === 'success'
+              ? 'Regenerate explanation'
+              : 'Explain this flag'}
+        </button>
+
+        {/* Loading skeleton */}
+        {explain.status === 'loading' && (
+          <div
+            role="status"
+            aria-label="Loading explanation"
+            className="flex flex-col gap-2 rounded-xl border border-primary/15 bg-primary/4 px-4 py-3"
+          >
+            <div className="h-2.5 w-3/4 animate-pulse rounded-full bg-primary/15" />
+            <div className="h-2.5 w-full animate-pulse rounded-full bg-primary/10" />
+            <div className="h-2.5 w-5/6 animate-pulse rounded-full bg-primary/10" />
+          </div>
+        )}
+
+        {/* Result region: announced to screen readers */}
+        <div
+          id={resultId}
+          aria-live="polite"
+          aria-atomic="false"
+          className={cn(
+            explain.status === 'success' || explain.status === 'error'
+              ? 'block'
+              : 'sr-only'
+          )}
+        >
+          {explain.status === 'success' && (
+            <div className="flex flex-col gap-4 rounded-xl border border-primary/15 bg-primary/4 px-4 py-4 motion-safe:animate-[fadeSlideIn_220ms_var(--ease-out)_both]">
+              {/* Source tag */}
+              <div className="flex items-center justify-between gap-2">
+                <span className="text-[0.62rem] font-semibold uppercase tracking-wider text-muted-foreground">
+                  AI Rationale
+                </span>
+                <span className="rounded-full border border-border bg-card px-2 py-0.5 font-mono text-[0.6rem] text-muted-foreground/60">
+                  {explain.source === 'fallback' ? 'offline' : explain.source}
+                </span>
+              </div>
+
+              {/* Rationale paragraph */}
+              <p className="text-[0.8rem] leading-relaxed text-foreground/85">
+                {explain.rationale}
+              </p>
+
+              {/* Reasoning trace */}
+              {explain.activity.length > 0 && (
+                <div className="flex flex-col gap-1">
+                  <p className="text-[0.62rem] font-semibold uppercase tracking-wider text-muted-foreground mb-0.5">
+                    Reasoning trace
+                  </p>
+                  <ol className="flex flex-col gap-1.5">
+                    {explain.activity.map((step, i) => (
+                      <li key={i} className="flex gap-2 text-[0.72rem] leading-snug">
+                        <span className="font-mono text-[0.62rem] text-muted-foreground/50 shrink-0 mt-px">
+                          {String(i + 1).padStart(2, '0')}
+                        </span>
+                        <span className="text-foreground/70">
+                          <span className="font-medium text-foreground/85">{step.label}</span>
+                          {step.detail && (
+                            <span className="ml-1 text-muted-foreground">{step.detail}</span>
+                          )}
+                        </span>
+                      </li>
+                    ))}
+                  </ol>
+                </div>
+              )}
+
+              {/* Sources */}
+              {explain.sources.length > 0 && (
+                <div className="flex flex-col gap-1">
+                  <p className="text-[0.62rem] font-semibold uppercase tracking-wider text-muted-foreground mb-0.5">
+                    Sources
+                  </p>
+                  <ul className="flex flex-col gap-0.5">
+                    {explain.sources.map((src) => (
+                      <li key={src}>
+                        <a
+                          href={src}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="block truncate text-[0.65rem] text-primary/70 underline-offset-2 hover:text-primary hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 rounded-sm"
+                        >
+                          {src}
+                        </a>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              )}
+            </div>
+          )}
+
+          {explain.status === 'error' && (
+            <div className="flex items-center justify-between gap-3 rounded-xl border border-border bg-muted/50 px-4 py-3">
+              <p className="text-[0.78rem] text-muted-foreground">
+                Could not generate an explanation right now.
+              </p>
+              <button
+                type="button"
+                onClick={handleRetry}
+                className="shrink-0 rounded-full border border-border px-3 py-1 text-[0.72rem] font-medium text-muted-foreground transition-colors hover:border-primary/30 hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1 active:scale-[0.97]"
+                style={{ transitionTimingFunction: 'var(--ease-out)', transitionDuration: '150ms' }}
+              >
+                Try again
+              </button>
+            </div>
+          )}
+        </div>
+      </div>
     </article>
   )
 }

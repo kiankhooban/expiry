@@ -97,7 +97,7 @@ export function PatientLab() {
             <ol className="flex flex-col gap-4" aria-label="Live reversal flags">
               {sorted.map((flag) => (
                 <li key={flag.moduleId}>
-                  <LabFlag flag={flag} />
+                  <LabFlag flag={flag} patient={patient} />
                 </li>
               ))}
             </ol>
