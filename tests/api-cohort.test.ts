@@ -42,11 +42,15 @@ describe('GET /api/cohort', () => {
     expect(json.flaggedPatients).toBeLessThanOrEqual(30);
   });
 
-  it('every rows entry has flagCount >= 1', async () => {
+  it('every flagged row has flagCount >= 1; every clear row has flagCount 0', async () => {
     const res = await cohortGET();
     const json = await res.json();
     for (const row of json.rows) {
-      expect(row.flagCount).toBeGreaterThanOrEqual(1);
+      if (row.status === 'flagged') {
+        expect(row.flagCount).toBeGreaterThanOrEqual(1);
+      } else {
+        expect(row.flagCount).toBe(0);
+      }
     }
   });
 
@@ -69,9 +73,9 @@ describe('GET /api/cohort', () => {
     }
   });
 
-  it('rows count equals flaggedPatients', async () => {
+  it('rows count equals totalPatients (all patients included)', async () => {
     const res = await cohortGET();
     const json = await res.json();
-    expect(json.rows.length).toBe(json.flaggedPatients);
+    expect(json.rows.length).toBe(json.totalPatients);
   });
 });
