@@ -11,6 +11,7 @@
 
 import { patients } from '@/data/cohort';
 import { registry } from '@/lib/reversals/registry';
+import type { Patient } from '@/lib/reversals/types';
 import { discover } from '@/lib/radar';
 import { isMock, foundryRetrieve, mapActivityToTrace } from '@/lib/agent';
 import type { TraceStep } from '@/lib/types';
@@ -27,19 +28,10 @@ export async function POST(req: Request) {
     return Response.json({ error: 'invalid json' }, { status: 400 });
   }
   const b = body as Record<string, unknown>;
-  const patientId = b.patientId;
   const moduleId = b.moduleId;
 
-  if (typeof patientId !== 'string' || !patientId.trim()) {
-    return Response.json({ error: 'missing or blank patientId' }, { status: 400 });
-  }
   if (typeof moduleId !== 'string' || !moduleId.trim()) {
     return Response.json({ error: 'missing or blank moduleId' }, { status: 400 });
-  }
-
-  const patient = patients.find((p) => p.id === patientId.trim());
-  if (!patient) {
-    return Response.json({ error: 'Unknown patient id' }, { status: 400 });
   }
 
   const module = registry.find((m) => m.id === moduleId.trim());
@@ -47,7 +39,34 @@ export async function POST(req: Request) {
     return Response.json({ error: 'Unknown reversal id' }, { status: 400 });
   }
 
-  const assessment = module.applies(patient);
+  // Resolve the patient from either a custom payload (Patient Lab) or a cohort id.
+  let patient: Patient;
+  if (b.patient !== undefined) {
+    if (typeof b.patient !== 'object' || b.patient === null || Array.isArray(b.patient)) {
+      return Response.json({ error: 'invalid patient' }, { status: 400 });
+    }
+    patient = b.patient as Patient;
+  } else {
+    const patientId = b.patientId;
+    if (typeof patientId !== 'string' || !patientId.trim()) {
+      return Response.json({ error: 'missing or blank patientId' }, { status: 400 });
+    }
+    const found = patients.find((p) => p.id === patientId.trim());
+    if (!found) {
+      return Response.json({ error: 'Unknown patient id' }, { status: 400 });
+    }
+    patient = found;
+  }
+
+  // Re-run the deterministic rule server-side. This confirms the flag is real
+  // (anti-spoof) and guards against a malformed custom patient, since applies()
+  // reads nested fields.
+  let assessment: { flagged: boolean; reason: string };
+  try {
+    assessment = module.applies(patient);
+  } catch {
+    return Response.json({ error: 'invalid patient' }, { status: 400 });
+  }
   if (!assessment.flagged) {
     return Response.json({ error: 'patient is not flagged by this reversal' }, { status: 400 });
   }
